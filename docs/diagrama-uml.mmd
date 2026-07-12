@@ -1,0 +1,253 @@
+classDiagram
+    %% ===== DOMINIO =====
+    class MaterialBibliografico {
+        <<abstract>>
+        -Long id
+        -String titulo
+        -Autor autor
+        -Categoria categoria
+        -String portadaPath
+        -String pdfPath
+        +diasPrestamoPredeterminados() int*
+        +getTipo() String*
+        +actualizarAtributosEspecificos(atributos)*
+    }
+    class Libro {
+        -String isbn
+        -int numeroPaginas
+    }
+    class Revista {
+        -int numeroEdicion
+        -Periodicidad periodicidad
+    }
+    class EBook {
+        -String formato
+        -double tamanoMb
+    }
+    MaterialBibliografico <|-- Libro
+    MaterialBibliografico <|-- Revista
+    MaterialBibliografico <|-- EBook
+
+    class Autor {
+        -Long id
+        -String nombre
+    }
+    class Categoria {
+        -Long id
+        -String nombre
+    }
+    class Periodicidad {
+        -Long id
+        -String nombre
+    }
+    MaterialBibliografico --> Autor
+    MaterialBibliografico --> Categoria
+    Revista --> Periodicidad
+
+    class Ejemplar {
+        -Long id
+        -EstadoEjemplarTipo estadoTipo
+        +prestar()
+        +devolver()
+    }
+    class Usuario {
+        -BigDecimal multasPendientes
+        +tieneMultasPendientes() boolean
+        +agregarMulta(monto)
+        +pagarMultas()
+    }
+    class Prestamo {
+        -LocalDate fechaPrestamo
+        -LocalDate fechaVencimiento
+        -LocalDate fechaDevolucion
+        -BigDecimal montoMulta
+        +estaVencido(hoy) boolean
+        +diasAtraso(hoy) long
+    }
+
+    Ejemplar --> MaterialBibliografico
+    Prestamo --> Ejemplar
+    Prestamo --> Usuario
+
+    %% ===== FACTORY METHOD (Creacional) =====
+    class MaterialFactory {
+        <<interface>>
+        +crear(titulo, autor, categoria, atributos) MaterialBibliografico
+        +tipoSoportado() String
+    }
+    class LibroFactory
+    class RevistaFactory
+    class EBookFactory
+    MaterialFactory <|.. LibroFactory
+    MaterialFactory <|.. RevistaFactory
+    MaterialFactory <|.. EBookFactory
+    MaterialFactory ..> MaterialBibliografico : crea
+
+    %% ===== BUILDER (Creacional) =====
+    class PrestamoBuilder {
+        +paraEjemplar(ejemplar) PrestamoBuilder
+        +paraUsuario(usuario) PrestamoBuilder
+        +conFecha(fecha) PrestamoBuilder
+        +build() Prestamo
+    }
+    PrestamoBuilder ..> Prestamo : construye
+
+    %% ===== STATE (Comportamiento) =====
+    class EstadoEjemplar {
+        <<interface>>
+        +prestar(ejemplar)
+        +devolver(ejemplar)
+        +reservar(ejemplar)
+        +marcarPerdido(ejemplar)
+    }
+    class DisponibleState
+    class PrestadoState
+    class ReservadoState
+    class PerdidoState
+    EstadoEjemplar <|.. DisponibleState
+    EstadoEjemplar <|.. PrestadoState
+    EstadoEjemplar <|.. ReservadoState
+    EstadoEjemplar <|.. PerdidoState
+    Ejemplar ..> EstadoEjemplar : delega
+
+    %% ===== OBSERVER (Comportamiento) =====
+    class EventoBiblioteca {
+        <<record>>
+        -TipoEvento tipo
+        -Usuario usuario
+        -String mensaje
+    }
+    class ObservadorEventos {
+        <<interface>>
+        +actualizar(evento)
+    }
+    class NotificacionEmailObserver
+    class NotificacionSmsObserver
+    class NotificadorEventos {
+        +notificar(evento)
+    }
+    ObservadorEventos <|.. NotificacionEmailObserver
+    ObservadorEventos <|.. NotificacionSmsObserver
+    NotificadorEventos o-- ObservadorEventos
+    NotificadorEventos ..> EventoBiblioteca
+
+    %% ===== DECORATOR (Estructural) =====
+    class PrestamoComponent {
+        <<interface>>
+        +calcularMontoTotal() BigDecimal
+    }
+    class PrestamoBaseComponent
+    class PrestamoDecorator {
+        <<abstract>>
+    }
+    class RecargoMultaDecorator
+    PrestamoComponent <|.. PrestamoBaseComponent
+    PrestamoComponent <|.. PrestamoDecorator
+    PrestamoDecorator <|-- RecargoMultaDecorator
+    PrestamoDecorator o-- PrestamoComponent
+
+    %% ===== ADAPTER (Estructural, adicional) =====
+    class NotificacionExternaService {
+        <<interface>>
+        +enviar(destinatario, asunto, mensaje)
+    }
+    class EmailNotificacionAdapter
+    class SmsNotificacionAdapter
+    class ProveedorEmailExternoSimulado
+    class ProveedorSmsExternoSimulado
+    NotificacionExternaService <|.. EmailNotificacionAdapter
+    NotificacionExternaService <|.. SmsNotificacionAdapter
+    EmailNotificacionAdapter ..> ProveedorEmailExternoSimulado
+    SmsNotificacionAdapter ..> ProveedorSmsExternoSimulado
+    NotificacionEmailObserver --> EmailNotificacionAdapter
+    NotificacionSmsObserver --> SmsNotificacionAdapter
+
+    class PagoMultaService {
+        <<interface>>
+        +pagar(usuarioId, monto, tarjeta) boolean
+    }
+    class PagoMultaAdapter
+    class PasarelaPagoExternaSimulada
+    class DatosTarjeta {
+        <<record>>
+        -String numero
+        -String nombreTitular
+        -String expiracion
+        -String cvv
+    }
+    PagoMultaService <|.. PagoMultaAdapter
+    PagoMultaAdapter ..> PasarelaPagoExternaSimulada
+    PagoMultaAdapter ..> DatosTarjeta
+
+    %% ===== FACADE (Estructural) =====
+    class BibliotecaFacade {
+        +registrarMaterial(...)
+        +editarMaterial(...)
+        +eliminarMaterial(id)
+        +realizarPrestamo(ejemplarId, usuarioId)
+        +devolverPrestamo(prestamoId)
+        +pagarMulta(usuarioId, tarjeta)
+    }
+    BibliotecaFacade --> LibroService
+    BibliotecaFacade --> UsuarioService
+    BibliotecaFacade --> PrestamoService
+    BibliotecaFacade --> ReporteService
+    BibliotecaFacade --> CategoriaService
+    BibliotecaFacade --> AutorService
+    BibliotecaFacade --> PeriodicidadService
+
+    %% ===== SERVICIOS =====
+    class PrestamoService {
+        +crearPrestamo(ejemplar, usuario) Prestamo
+        +registrarDevolucion(prestamo) Prestamo
+    }
+    class UsuarioService {
+        +registrar(nombre, email, telefono) Usuario
+        +pagarMulta(id, tarjeta) Usuario
+    }
+    class LibroService {
+        +registrarMaterial(...) MaterialBibliografico
+        +editarMaterial(...) MaterialBibliografico
+        +eliminarMaterial(id)
+    }
+    class ArchivoService {
+        +guardarPortada(archivo) String
+        +guardarPdf(archivo) String
+        +eliminarSiExiste(ruta)
+    }
+    class CategoriaService
+    class AutorService
+    class PeriodicidadService
+    class ReglaNegocio {
+        <<interface>>
+        +validar(usuario)
+    }
+    class LimitePrestamosRegla
+    class MultaPendienteRegla
+    ReglaNegocio <|.. LimitePrestamosRegla
+    ReglaNegocio <|.. MultaPendienteRegla
+    PrestamoService o-- ReglaNegocio
+    PrestamoService ..> PrestamoBuilder
+    PrestamoService ..> PrestamoComponent
+    PrestamoService --> NotificadorEventos
+    UsuarioService --> PagoMultaService
+    UsuarioService --> NotificadorEventos
+    LibroService --> MaterialFactory
+    LibroService --> ArchivoService
+
+    %% ===== CONTROLLERS =====
+    class LibroController
+    class UsuarioController
+    class PrestamoController
+    class ReporteController
+    class CategoriaController
+    class AutorController
+    class PeriodicidadController
+    class GlobalExceptionHandler
+    LibroController --> BibliotecaFacade
+    UsuarioController --> BibliotecaFacade
+    PrestamoController --> BibliotecaFacade
+    ReporteController --> BibliotecaFacade
+    CategoriaController --> BibliotecaFacade
+    AutorController --> BibliotecaFacade
+    PeriodicidadController --> BibliotecaFacade

@@ -1,0 +1,28 @@
+# Maven
+target/
+
+# Archivos subidos en tiempo de ejecucion (portadas/PDFs de prueba)
+uploads/
+
+# Logs
+*.log
+
+# IDEs
+.idea/
+*.iml
+*.iws
+.classpath
+.project
+.settings/
+
+# Herramientas locales (no son parte del codigo del proyecto)
+.claude/
+.github/modernize/
+contexto.md
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Compilados sueltos
+*.class

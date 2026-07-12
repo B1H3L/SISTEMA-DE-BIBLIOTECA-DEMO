@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Biblioteca - Catalogo</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.7/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/webjars/font-awesome/6.7.2/css/all.min.css}"/>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar('libros')}"></div>
+
+<main class="container py-4">
+    <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h1 class="h3 mb-0"><i class="fa-solid fa-book"></i>Catalogo de materiales</h1>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoMaterial">
+            <i class="fa-solid fa-plus"></i>Nuevo material
+        </button>
+    </div>
+
+    <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${exito}">
+        <i class="fa-solid fa-circle-check"></i>
+        <span th:text="${exito}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+
+    <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${error}">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4" th:if="${not #lists.isEmpty(materiales)}">
+        <div class="col" th:each="m : ${materiales}">
+            <div class="card h-100 material-card">
+                <div class="material-cover card-img-top">
+                    <img th:if="${m.portadaPath != null}" th:src="@{${m.portadaPath}}" alt="Portada"/>
+                    <i th:unless="${m.portadaPath != null}" class="fa-solid fa-book material-cover-placeholder"></i>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <span class="badge badge-tipo align-self-start mb-2" th:text="${m.tipo}"></span>
+                    <h6 class="card-title" th:text="${m.titulo}"></h6>
+                    <p class="text-muted small mb-1" th:text="${m.autor != null ? m.autor.nombre : '-'}"></p>
+                    <p class="small mb-3" th:text="${m.categoria != null ? m.categoria.nombre : '-'}"></p>
+                    <div class="mt-auto d-flex flex-wrap gap-2">
+                        <a th:if="${m.pdfPath != null}" th:href="@{${m.pdfPath}}" target="_blank"
+                           class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-file-pdf"></i>Ver PDF</a>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
+                                th:data-bs-target="'#modalEditar' + ${m.id}"><i class="fa-solid fa-pen"></i>Editar</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
+                                th:data-bs-target="'#modalEliminar' + ${m.id}"><i class="fa-solid fa-trash"></i>Eliminar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" th:if="${#lists.isEmpty(materiales)}">
+        <div class="empty-state">
+            <i class="fa-solid fa-book-open"></i>
+            Aun no hay materiales registrados.
+        </div>
+    </div>
+</main>
+
+<footer class="app-footer text-center py-4">
+    <i class="fa-solid fa-building-columns"></i>Sistema de Gestion de Biblioteca &mdash; Proyecto Final de Diseno de Patrones
+</footer>
+
+<div class="modal fade" id="modalNuevoMaterial" tabindex="-1" aria-labelledby="modalNuevoMaterialLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" th:action="@{/libros}" enctype="multipart/form-data" id="formNuevoMaterial"
+                  novalidate="novalidate" data-validar-numeros="true">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalNuevoMaterialLabel">Registrar nuevo material</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Tipo</label>
+                            <select id="tipoMaterial" name="tipo" class="form-select" onchange="mostrarCamposPorTipo(this.value)">
+                                <option value="LIBRO">Libro</option>
+                                <option value="REVISTA">Revista</option>
+                                <option value="EBOOK">EBook</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Categoria</label>
+                            <select name="categoriaId" class="form-select">
+                                <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nombre}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Titulo</label>
+                            <input type="text" name="titulo" class="form-control" required="required"/>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Autor</label>
+                            <select name="autorId" class="form-select">
+                                <option th:each="a : ${autores}" th:value="${a.id}" th:text="${a.nombre}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Cantidad de ejemplares</label>
+                            <input type="number" name="cantidadEjemplares" class="form-control" value="1" min="1"
+                                   data-label="Cantidad de ejemplares"/>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Portada (imagen, opcional)</label>
+                            <div class="file-upload">
+                                <label class="btn btn-outline-secondary btn-sm mb-0">
+                                    <i class="fa-solid fa-upload"></i>Cargar imagen
+                                    <input type="file" name="portada" accept="image/*" class="d-none" onchange="mostrarNombreArchivo(this)"/>
+                                </label>
+                                <span class="file-upload-name">Ningun archivo seleccionado</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">PDF prestable (opcional)</label>
+                            <div class="file-upload">
+                                <label class="btn btn-outline-secondary btn-sm mb-0">
+                                    <i class="fa-solid fa-upload"></i>Cargar PDF
+                                    <input type="file" name="pdf" accept="application/pdf" class="d-none" onchange="mostrarNombreArchivo(this)"/>
+                                </label>
+                                <span class="file-upload-name">Ningun archivo seleccionado</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-3"/>
+
+                    <div id="camposLibro" class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">ISBN</label>
+                            <input type="text" name="isbn" class="form-control"/>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Numero de paginas</label>
+                            <input type="number" name="numeroPaginas" class="form-control" value="0" min="0"
+                                   data-label="Numero de paginas"/>
+                        </div>
+                    </div>
+
+                    <div id="camposRevista" class="row g-3 d-none">
+                        <div class="col-md-6">
+                            <label class="form-label">Numero de edicion</label>
+                            <input type="number" name="numeroEdicion" class="form-control" value="0" min="0"
+                                   data-label="Numero de edicion"/>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Periodicidad</label>
+                            <select name="periodicidadId" class="form-select">
+                                <option th:each="p : ${periodicidades}" th:value="${p.id}" th:text="${p.nombre}"></option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="camposEbook" class="row g-3 d-none">
+                        <div class="col-md-6">
+                            <label class="form-label">Formato</label>
+                            <input type="text" name="formato" class="form-control" value="PDF"/>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Tamano (MB)</label>
+                            <input type="number" step="0.1" name="tamanoMb" class="form-control" value="0" min="0"
+                                   data-label="Tamano (MB)"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Registrar material</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalErrorValidacion" tabindex="-1" aria-labelledby="modalErrorValidacionLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalErrorValidacionLabel">Revisa estos campos</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Los siguientes campos deben tener un numero valido:</p>
+                <ul id="listaErroresValidacion" class="mb-0"></ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Entendido</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:each="m : ${materiales}">
+    <div class="modal fade" th:id="'modalEditar' + ${m.id}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <form method="post" th:action="@{'/libros/' + ${m.id} + '/editar'}" enctype="multipart/form-data"
+                      novalidate="novalidate" data-validar-numeros="true">
+                    <input type="hidden" name="tipo" th:value="${m.tipo}"/>
+                    <div class="modal-header">
+                        <h5 class="modal-title">Editar material</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Tipo</label>
+                                <input type="text" class="form-control" th:value="${m.tipo}" disabled="disabled"/>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Categoria</label>
+                                <select name="categoriaId" class="form-select">
+                                    <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nombre}"
+                                            th:selected="${m.categoria != null and c.id == m.categoria.id}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Titulo</label>
+                                <input type="text" name="titulo" class="form-control" th:value="${m.titulo}" required="required"/>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Autor</label>
+                                <select name="autorId" class="form-select">
+                                    <option th:each="a : ${autores}" th:value="${a.id}" th:text="${a.nombre}"
+                                            th:selected="${m.autor != null and a.id == m.autor.id}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Portada (dejar vacio para no cambiar)</label>
+                                <div th:if="${m.portadaPath != null}" class="archivo-actual mb-2">
+                                    <img th:src="@{${m.portadaPath}}" alt="Portada actual"/>
+                                    <span><i class="fa-solid fa-check"></i>Ya tiene portada cargada</span>
+                                </div>
+                                <div class="file-upload">
+                                    <label class="btn btn-outline-secondary btn-sm mb-0">
+                                        <i class="fa-solid fa-upload"></i>Cargar imagen
+                                        <input type="file" name="portada" accept="image/*" class="d-none" onchange="mostrarNombreArchivo(this)"/>
+                                    </label>
+                                    <span class="file-upload-name">Ningun archivo seleccionado</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">PDF (dejar vacio para no cambiar)</label>
+                                <div th:if="${m.pdfPath != null}" class="mb-2">
+                                    <a th:href="@{${m.pdfPath}}" target="_blank" class="archivo-actual text-decoration-none">
+                                        <i class="fa-solid fa-file-pdf"></i>Ver PDF actual
+                                    </a>
+                                </div>
+                                <div class="file-upload">
+                                    <label class="btn btn-outline-secondary btn-sm mb-0">
+                                        <i class="fa-solid fa-upload"></i>Cargar PDF
+                                        <input type="file" name="pdf" accept="application/pdf" class="d-none" onchange="mostrarNombreArchivo(this)"/>
+                                    </label>
+                                    <span class="file-upload-name">Ningun archivo seleccionado</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="my-3"/>
+
+                        <div th:if="${m.tipo == 'LIBRO'}" class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">ISBN</label>
+                                <input type="text" name="isbn" class="form-control" th:value="${m.isbn}"/>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Numero de paginas</label>
+                                <input type="number" name="numeroPaginas" class="form-control" th:value="${m.numeroPaginas}"
+                                       min="0" data-label="Numero de paginas"/>
+                            </div>
+                        </div>
+
+                        <div th:if="${m.tipo == 'REVISTA'}" class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Numero de edicion</label>
+                                <input type="number" name="numeroEdicion" class="form-control" th:value="${m.numeroEdicion}"
+                                       min="0" data-label="Numero de edicion"/>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Periodicidad</label>
+                                <select name="periodicidadId" class="form-select">
+                                    <option th:each="p : ${periodicidades}" th:value="${p.id}" th:text="${p.nombre}"
+                                            th:selected="${m.periodicidad != null and p.id == m.periodicidad.id}"></option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div th:if="${m.tipo == 'EBOOK'}" class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Formato</label>
+                                <input type="text" name="formato" class="form-control" th:value="${m.formato}"/>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Tamano (MB)</label>
+                                <input type="number" step="0.1" name="tamanoMb" class="form-control" th:value="${m.tamanoMb}"
+                                       min="0" data-label="Tamano (MB)"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" th:id="'modalEliminar' + ${m.id}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="post" th:action="@{'/libros/' + ${m.id} + '/eliminar'}">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Eliminar material</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-0">
+                            Seguro que deseas eliminar <strong th:text="${m.titulo}"></strong>?
+                            Tambien se eliminaran sus ejemplares.
+                        </p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-danger">Eliminar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<script th:src="@{/webjars/bootstrap/5.3.7/js/bootstrap.bundle.min.js}"></script>
+<script>
+    function mostrarCamposPorTipo(tipo) {
+        document.getElementById('camposLibro').classList.toggle('d-none', tipo !== 'LIBRO');
+        document.getElementById('camposRevista').classList.toggle('d-none', tipo !== 'REVISTA');
+        document.getElementById('camposEbook').classList.toggle('d-none', tipo !== 'EBOOK');
+    }
+
+    function mostrarNombreArchivo(input) {
+        const nombreSpan = input.closest('.file-upload').querySelector('.file-upload-name');
+        nombreSpan.textContent = input.files.length > 0 ? input.files[0].name : 'Ningun archivo seleccionado';
+    }
+
+    document.querySelectorAll('form[data-validar-numeros]').forEach(function (form) {
+        form.addEventListener('submit', function (evento) {
+            const camposInvalidos = [];
+            form.querySelectorAll('input[type="number"]').forEach(function (input) {
+                if (input.closest('.d-none')) {
+                    return;
+                }
+                const valor = input.value.trim();
+                const esNumero = valor !== '' && !isNaN(Number(valor));
+                const cumpleMinimo = !input.min || Number(valor) >= Number(input.min);
+                if (!esNumero || !cumpleMinimo) {
+                    camposInvalidos.push(input.dataset.label || input.name);
+                }
+            });
+
+            if (camposInvalidos.length > 0) {
+                evento.preventDefault();
+                const lista = document.getElementById('listaErroresValidacion');
+                lista.innerHTML = '';
+                camposInvalidos.forEach(function (campo) {
+                    const item = document.createElement('li');
+                    item.textContent = campo;
+                    lista.appendChild(item);
+                });
+                new bootstrap.Modal(document.getElementById('modalErrorValidacion')).show();
+            }
+        });
+    });
+</script>
+</body>
+</html>

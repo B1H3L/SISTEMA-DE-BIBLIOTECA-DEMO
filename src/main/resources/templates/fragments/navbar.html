@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="navbar(activa)" class="navbar navbar-expand-lg navbar-dark sticky-top shadow-sm biblioteca-navbar">
+    <div class="container">
+        <a class="navbar-brand fw-semibold" th:href="@{/libros}"><i class="fa-solid fa-book-open"></i>Biblioteca</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu"
+                aria-controls="navMenu" aria-expanded="false" aria-label="Mostrar navegacion">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navMenu">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${activa == 'libros'} ? 'active'"
+                       th:href="@{/libros}"><i class="fa-solid fa-book"></i>Catalogo</a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle"
+                       th:classappend="${activa == 'categorias' or activa == 'autores' or activa == 'periodicidades'} ? 'active'"
+                       href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fa-solid fa-layer-group"></i>Mantenimiento
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <a class="dropdown-item" th:classappend="${activa == 'categorias'} ? 'active'"
+                               th:href="@{/categorias}"><i class="fa-solid fa-tags"></i>Categorias</a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" th:classappend="${activa == 'autores'} ? 'active'"
+                               th:href="@{/autores}"><i class="fa-solid fa-feather-pointed"></i>Autores</a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" th:classappend="${activa == 'periodicidades'} ? 'active'"
+                               th:href="@{/periodicidades}"><i class="fa-solid fa-repeat"></i>Periodicidades</a>
+                        </li>
+                    </ul>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${activa == 'usuarios'} ? 'active'"
+                       th:href="@{/usuarios}"><i class="fa-solid fa-users"></i>Socios</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${activa == 'prestamos'} ? 'active'"
+                       th:href="@{/prestamos}"><i class="fa-solid fa-right-left"></i>Prestamos</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${activa == 'reportes'} ? 'active'"
+                       th:href="@{/reportes}"><i class="fa-solid fa-chart-column"></i>Reportes</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+</body>
+</html>

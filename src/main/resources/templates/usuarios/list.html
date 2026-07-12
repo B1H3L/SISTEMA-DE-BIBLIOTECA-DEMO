@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Biblioteca - Socios</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.7/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/webjars/font-awesome/6.7.2/css/all.min.css}"/>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar('usuarios')}"></div>
+
+<main class="container py-4">
+    <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h1 class="h3 mb-0"><i class="fa-solid fa-users"></i>Socios</h1>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoSocio">
+            <i class="fa-solid fa-plus"></i>Nuevo socio
+        </button>
+    </div>
+
+    <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${exito}">
+        <i class="fa-solid fa-circle-check"></i>
+        <span th:text="${exito}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+
+    <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${error}">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Email</th>
+                    <th>Telefono</th>
+                    <th>Multas pendientes</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${usuarios}">
+                    <td th:text="${u.id}"></td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="avatar-circle" th:text="${#strings.toUpperCase(#strings.substring(u.nombre, 0, 1))}"></span>
+                            <span th:text="${u.nombre}"></span>
+                        </div>
+                    </td>
+                    <td th:text="${u.email}"></td>
+                    <td th:text="${u.telefono}"></td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge" th:classappend="${u.multasPendientes > 0} ? 'text-bg-danger' : 'text-bg-success'"
+                                  th:text="'S/ ' + ${u.multasPendientes}"></span>
+                            <button th:if="${u.multasPendientes > 0}" type="button" class="btn btn-sm btn-outline-success"
+                                    data-bs-toggle="modal" th:data-bs-target="'#modalPagar' + ${u.id}">
+                                <i class="fa-solid fa-money-bill-wave"></i>Pagar
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(usuarios)}">
+                    <td colspan="5" class="empty-state"><i class="fa-solid fa-users"></i>Aun no hay socios registrados.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<footer class="app-footer text-center py-4">
+    <i class="fa-solid fa-building-columns"></i>Sistema de Gestion de Biblioteca &mdash; Proyecto Final de Diseno de Patrones
+</footer>
+
+<div class="modal fade" id="modalNuevoSocio" tabindex="-1" aria-labelledby="modalNuevoSocioLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" th:action="@{/usuarios}" id="formNuevoSocio" novalidate="novalidate">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalNuevoSocioLabel">Registrar socio</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre</label>
+                        <input type="text" name="nombre" class="form-control" required="required"/>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control" required="required"/>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label">Telefono</label>
+                        <input type="text" name="telefono" class="form-control" inputmode="numeric" required="required"/>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Registrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<th:block th:each="u : ${usuarios}">
+    <div class="modal fade" th:if="${u.multasPendientes > 0}" th:id="'modalPagar' + ${u.id}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="post" th:action="@{'/usuarios/' + ${u.id} + '/pagar-multa'}" class="form-pago-tarjeta" novalidate="novalidate">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="fa-solid fa-credit-card"></i>Pagar multa</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>
+                            Monto a pagar: <strong th:text="'S/ ' + ${u.multasPendientes}"></strong>
+                            &mdash; socio: <strong th:text="${u.nombre}"></strong>
+                        </p>
+                        <div class="mb-3">
+                            <label class="form-label">Numero de tarjeta</label>
+                            <input type="text" name="numeroTarjeta" class="form-control campo-numero-tarjeta"
+                                   placeholder="4242 4242 4242 4242" maxlength="19" inputmode="numeric" required="required"/>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Nombre en la tarjeta</label>
+                            <input type="text" name="nombreTarjeta" class="form-control" th:value="${u.nombre}" required="required"/>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-7">
+                                <label class="form-label">Vencimiento</label>
+                                <input type="text" name="expiracion" class="form-control campo-expiracion-tarjeta"
+                                       placeholder="MM/AA" maxlength="5" inputmode="numeric" required="required"/>
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label">CVV</label>
+                                <input type="text" name="cvv" class="form-control campo-cvv-tarjeta"
+                                       placeholder="123" maxlength="4" inputmode="numeric" required="required"/>
+                            </div>
+                        </div>
+                        <p class="text-muted small mt-3 mb-0">
+                            <i class="fa-solid fa-circle-info"></i>
+                            Pasarela simulada: cualquier tarjeta funciona, excepto una terminada en <strong>0002</strong>
+                            (simula un rechazo real).
+                        </p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fa-solid fa-lock"></i>Pagar S/ <span th:text="${u.multasPendientes}"></span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<div class="modal fade" id="modalErrorValidacion" tabindex="-1" aria-labelledby="modalErrorValidacionLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalErrorValidacionLabel">Revisa este campo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0" id="mensajeErrorValidacion"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Entendido</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/webjars/bootstrap/5.3.7/js/bootstrap.bundle.min.js}"></script>
+<script>
+    document.getElementById('formNuevoSocio').addEventListener('submit', function (evento) {
+        const telefono = this.querySelector('input[name="telefono"]');
+        if (!/^[0-9]+$/.test(telefono.value.trim())) {
+            evento.preventDefault();
+            mostrarErrorValidacion('El telefono solo debe contener numeros.');
+        }
+    });
+
+    function mostrarErrorValidacion(mensaje) {
+        document.getElementById('mensajeErrorValidacion').textContent = mensaje;
+        new bootstrap.Modal(document.getElementById('modalErrorValidacion')).show();
+    }
+
+    document.querySelectorAll('.campo-numero-tarjeta').forEach(function (input) {
+        input.addEventListener('input', function () {
+            const digitos = this.value.replace(/\D/g, '').slice(0, 16);
+            this.value = digitos.replace(/(.{4})/g, '$1 ').trim();
+        });
+    });
+
+    document.querySelectorAll('.campo-expiracion-tarjeta').forEach(function (input) {
+        input.addEventListener('input', function () {
+            const digitos = this.value.replace(/\D/g, '').slice(0, 4);
+            this.value = digitos.length >= 3 ? digitos.slice(0, 2) + '/' + digitos.slice(2) : digitos;
+        });
+    });
+
+    document.querySelectorAll('.campo-cvv-tarjeta').forEach(function (input) {
+        input.addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 4);
+        });
+    });
+
+    document.querySelectorAll('.form-pago-tarjeta').forEach(function (form) {
+        form.addEventListener('submit', function (evento) {
+            const numero = form.querySelector('.campo-numero-tarjeta').value.replace(/\s/g, '');
+            const expiracion = form.querySelector('.campo-expiracion-tarjeta').value;
+            const cvv = form.querySelector('.campo-cvv-tarjeta').value;
+            const errores = [];
+
+            if (!/^[0-9]{16}$/.test(numero)) {
+                errores.push('El numero de tarjeta debe tener 16 digitos.');
+            }
+
+            const coincidencia = expiracion.match(/^(\d{2})\/(\d{2})$/);
+            if (!coincidencia) {
+                errores.push('La fecha de vencimiento debe tener el formato MM/AA.');
+            } else {
+                const mes = parseInt(coincidencia[1], 10);
+                const anio = 2000 + parseInt(coincidencia[2], 10);
+                if (mes < 1 || mes > 12) {
+                    errores.push('El mes de vencimiento no es valido.');
+                } else if (new Date(anio, mes, 0) < new Date()) {
+                    errores.push('La tarjeta esta vencida.');
+                }
+            }
+
+            if (!/^[0-9]{3,4}$/.test(cvv)) {
+                errores.push('El CVV debe tener 3 o 4 digitos.');
+            }
+
+            if (errores.length > 0) {
+                evento.preventDefault();
+                mostrarErrorValidacion(errores.join(' '));
+            }
+        });
+    });
+</script>
+</body>
+</html>
